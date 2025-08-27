@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Собери клубничку!</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        #score-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        #score {
+            font-size: 24px;
+            color: #E91E63;
+            display: flex;
+            align-items: center;
+        }
+        
+        .strawberry-icon {
+            width: 30px;
+            height: 30px;
+            margin-right: 10px;
+            font-size: 30px;
+        }
+        
+        #basket {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            width: 100px;
+            height: 80px;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: transform 0.1s;
+            font-size: 60px;
+            text-align: center;
+            line-height: 80px;
+        }
+        
+        .berry {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+            font-size: 40px;
+            text-align: center;
+            line-height: 50px;
+            animation-fill-mode: forwards;
+        }
+        
+        .berry:hover {
+            transform: scale(1.1);
+        }
+        
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(to bottom, #388E3C, #4CAF50);
+            border-top: 4px solid #1B5E20;
+        }
+        
+        #start-screen, #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            color: white;
+        }
+        
+        .panel {
+            background: #FF4081;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 80%;
+        }
+        
+        h1 {
+            color: #FFF;
+            margin-top: 0;
+            text-shadow: 2px 2px 0 #E91E63;
+        }
+        
+        button {
+            background: #FFEB3B;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 50px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-family: 'Comic Sans MS', cursive;
+            box-shadow: 0 5px 0 #FFC107;
+            transition: all 0.1s;
+        }
+        
+        button:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #FFC107;
+        }
+        
+        #game-over {
+            display: none;
+        }
+        
+        .collect-animation {
+            position: absolute;
+            font-size: 30px;
+            color: #E91E63;
+            font-weight: bold;
+            animation: fadeUp 1s forwards;
+            pointer-events: none;
+            z-index: 20;
+        }
+        
+        @keyframes fadeUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100px); opacity: 0; }
+        }
+        
+        @keyframes fall {
+            from { transform: translateY(-100px); }
+            to { transform: translateY(calc(100vh - 100px)); }
+        }
+        
+        @keyframes disappear {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(20px); }
+        }
+        
+        /* Адаптивность для мобильных устройств */
+        @media (max-width: 768px) {
+            #basket {
+                width: 80px;
+                height: 64px;
+                font-size: 48px;
+                line-height: 64px;
+            }
+            
+            .berry {
+                width: 40px;
+                height: 40px;
+                font-size: 32px;
+                line-height: 40px;
+            }
+            
+            #score {
+                font-size: 20px;
+            }
+            
+            .strawberry-icon {
+                width: 24px;
+                height: 24px;
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="score-container">
+            <div id="score">
+                <span class="strawberry-icon">🍓</span>
+                <span id="score-value">0</span>
+            </div>
+        </div>
+        
+        <div class="ground"></div>
+        <div id="basket">🧺</div>
+        
+        <div id="start-screen">
+            <div class="panel">
+                <h1>Собери клубничку! 🍓</h1>
+                <p>Лови падающие ягодки, кликая на них или подставляя корзинку!</p>
+                <p>Считаются только клубнички! Остальные ягоды - просто для красоты.</p>
+                <p>Развивай реакцию и координацию!</p>
+                <button id="start-button">Начать игру</button>
+            </div>
+        </div>
+        
+        <div id="game-over">
+            <div class="panel">
+                <h1>Игра окончена! 🎮</h1>
+                <p>Ты собрал(а) <span id="final-score">0</span> клубничек!</p>
+                <button id="restart-button">Играть снова</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы игры
+            const gameContainer = document.getElementById('game-container');
+            const basket = document.getElementById('basket');
+            const scoreValue = document.getElementById('score-value');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over');
+            const startButton = document.getElementById('start-button');
+            const restartButton = document.getElementById('restart-button');
+            const finalScore = document.getElementById('final-score');
+            
+            // Переменные игры
+            let score = 0;
+            let gameActive = false;
+            let gameSpeed = 1;
+            let berryInterval;
+            let collisionInterval;
+            let gameTimer;
+            
+            // Массив для активных ягод
+            let activeBerries = [];
+            
+            // Эмодзи для ягод (только клубничка дает очки)
+            const berryEmojis = [
+                { emoji: '🍓', type: 'strawberry', points: 1 }, // Клубничка - дает очки
+                { emoji: '🫐', type: 'blueberry', points: 0 },  // Голубика - не дает очков
+                { emoji: '🍒', type: 'cherry', points: 0 },     // Вишня - не дает очков
+                { emoji: '🍇', type: 'grape', points: 0 }       // Виноград - не дает очков
+            ];
+            
+            // Звук сбора ягоды (только для клубнички)
+            function playCollectSound() {
+                try {
+                    const context = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = context.createOscillator();
+                    const gainNode = context.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(context.destination);
+                    
+                    oscillator.frequency.value = 523.25; // Нота C5
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, context.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.2);
+                    
+                    oscillator.start(context.currentTime);
+                    oscillator.stop(context.currentTime + 0.2);
+                } catch (e) {
+                    console.log("Audio error:", e);
+                }
+            }
+            
+            // Функция создания ягоды
+            function createBerry() {
+                if (!gameActive) return;
+                
+                const berry = document.createElement('div');
+                berry.className = 'berry';
+                
+                // Выбираем случайную ягоду
+                const randomBerry = berryEmojis[Math.floor(Math.random() * berryEmojis.length)];
+                berry.textContent = randomBerry.emoji;
+                berry.dataset.type = randomBerry.type;
+                
+                // Случайная позиция по горизонтали
+                const leftPos = Math.random() * (gameContainer.offsetWidth - 50);
+                berry.style.left = `${leftPos}px`;
+                berry.style.top = '-50px';
+                
+                // МЕДЛЕННАЯ скорость падения (от 1.5 до 2.5 вместо 2-4)
+                const fallSpeed = 1.5 + Math.random() * 1.0;
+                
+                // Увеличиваем время анимации для более медленного падения
+                const animationDuration = 8 / fallSpeed; // Было 5/fallSpeed
+                berry.style.animation = `fall ${animationDuration}s linear forwards`;
+                
+                gameContainer.appendChild(berry);
+                
+                const berryId = Date.now() + Math.random();
+                const berryData = {
+                    id: berryId,
+                    element: berry,
+                    collected: false,
+                    speed: fallSpeed,
+                    type: randomBerry.type,
+                    points: randomBerry.points
+                };
+                
+                activeBerries.push(berryData);
+                
+                // Обработчик клика
+                berry.addEventListener('click', () => collectBerry(berryData));
+                
+                // Автоматическое удаление через 10 секунд (увеличили время)
+                setTimeout(() => {
+                    if (!berryData.collected && berry.parentNode) {
+                        // Анимация исчезновения
+                        berry.style.animation = 'disappear 0.5s forwards';
+                        setTimeout(() => {
+                            if (berry.parentNode) {
+                                gameContainer.removeChild(berry);
+                            }
+                        }, 500);
+                        
+                        activeBerries = activeBerries.filter(b => b.id !== berryId);
+                    }
+                }, 10000); // Увеличили с 7000 до 10000 мс
+            }
+            
+            // Функция сбора ягоды
+            function collectBerry(berryData) {
+                if (!gameActive || berryData.collected) return;
+                
+                berryData.collected = true;
+                
+                // Добавляем очки только за клубничку
+                if (berryData.type === 'strawberry') {
+                    score++;
+                    scoreValue.textContent = score;
+                    playCollectSound(); // Звук только для клубнички
+                }
+                
+                // Анимация сбора
+                const rect = berryData.element.getBoundingClientRect();
+                const animation = document.createElement('div');
+                animation.className = 'collect-animation';
+                animation.textContent = berryData.type === 'strawberry' ? '+1' : '✨';
+                animation.style.left = `${rect.left}px`;
+                animation.style.top = `${rect.top}px`;
+                gameContainer.appendChild(animation);
+                
+                setTimeout(() => {
+                    if (animation.parentNode) {
+                        gameContainer.removeChild(animation);
+                    }
+                }, 1000);
+                
+                // Анимация исчезновения ягоды
+                berryData.element.style.animation = 'disappear 0.3s forwards';
+                
+                // Удаляем ягоду после анимации
+                setTimeout(() => {
+                    if (berryData.element.parentNode) {
+                        gameContainer.removeChild(berryData.element);
+                    }
+                    activeBerries = activeBerries.filter(b => b.id !== berryData.id);
+                }, 300);
+            }
+            
+            // Функция обновления позиции корзинки
+            function updateBasketPosition(x) {
+                const containerWidth = gameContainer.offsetWidth;
+                const basketWidth = 100;
+                let newX = x - basketWidth / 2;
+                
+                if (newX < 0) newX = 0;
+                if (newX > containerWidth - basketWidth) newX = containerWidth - basketWidth;
+                
+                basket.style.left = `${newX}px`;
+            }
+            
+            // Проверка столкновений с корзинкой
+            function checkCollisions() {
+                if (!gameActive) return;
+                
+                const basketRect = basket.getBoundingClientRect();
+                
+                for (let i = 0; i < activeBerries.length; i++) {
+                    const berry = activeBerries[i];
+                    if (berry.collected) continue;
+                    
+                    const berryRect = berry.element.getBoundingClientRect();
+                    
+                    // Проверяем, попала ли ягода в корзинку
+                    if (berryRect.bottom >= basketRect.top + 30 &&
+                        berryRect.top <= basketRect.bottom - 10 &&
+                        berryRect.right >= basketRect.left + 20 &&
+                        berryRect.left <= basketRect.right - 20) {
+                        
+                        collectBerry(berry);
+                    }
+                }
+            }
+            
+            // Запуск игры
+            function startGame() {
+                // Сброс состояния
+                score = 0;
+                gameSpeed = 1;
+                scoreValue.textContent = score;
+                activeBerries = [];
+                
+                // Очистка предыдущих элементов
+                document.querySelectorAll('.berry').forEach(berry => berry.remove());
+                document.querySelectorAll('.collect-animation').forEach(anim => anim.remove());
+                
+                // Показать/скрыть экраны
+                startScreen.style.display = 'none';
+                gameOverScreen.style.display = 'none';
+                
+                gameActive = true;
+                
+                // Запуск интервалов - МЕДЛЕННЕЕ создание ягод
+                clearInterval(berryInterval);
+                berryInterval = setInterval(createBerry, 1500 / gameSpeed); // Было 1000/gameSpeed
+                
+                clearInterval(collisionInterval);
+                collisionInterval = setInterval(checkCollisions, 50);
+                
+                // Таймер игры (60 секунд)
+                clearTimeout(gameTimer);
+                gameTimer = setTimeout(endGame, 60000);
+            }
+            
+            // Завершение игры
+            function endGame() {
+                gameActive = false;
+                
+                // Остановка интервалов
+                clearInterval(berryInterval);
+                clearInterval(collisionInterval);
+                clearTimeout(gameTimer);
+                
+                // Удаление всех ягод с анимацией
+                activeBerries.forEach(berry => {
+                    if (berry.element.parentNode) {
+                        berry.element.style.animation = 'disappear 0.5s forwards';
+                        setTimeout(() => {
+                            if (berry.element.parentNode) {
+                                gameContainer.removeChild(berry.element);
+                            }
+                        }, 500);
+                    }
+                });
+                activeBerries = [];
+                
+                // Показ результатов
+                finalScore.textContent = score;
+                gameOverScreen.style.display = 'flex';
+            }
+            
+            // Обработчики событий
+            gameContainer.addEventListener('mousemove', (e) => {
+                updateBasketPosition(e.clientX);
+            });
+            
+            gameContainer.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                updateBasketPosition(e.touches[0].clientX);
+            }, { passive: false });
+            
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+            
+            // Поддержка мобильных устройств
+            startButton.addEventListener('touchstart', startGame, { passive: true });
+            restartButton.addEventListener('touchstart', startGame, { passive: true });
+        });
+    </script>
+</body>
+</html>
